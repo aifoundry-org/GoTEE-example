@@ -251,8 +251,45 @@ Available targets:
 | `TARGET`   | Board            | Executing and debugging                                                                                 |
 |------------|------------------|---------------------------------------------------------------------------------------------------------|
 | `sifive_u` | QEMU sifive_u    | [sifive_u](https://github.com/usbarmory/tamago/tree/master/board/qemu/sifive_u#executing-and-debugging) |
+| `etsoc1`   | AI Foundry (Esperanto) ET-SoC-1, Maxion cores | see below                                                  |
 
-The target has only been tested with emulated execution (e.g. `make qemu`)
+The `sifive_u` target has only been tested with emulated execution (e.g. `make
+qemu`), which requires QEMU 8 or later (QEMU 6.2 hangs once the execution
+contexts start).
+
+### ET-SoC-1
+
+The `etsoc1` target runs on the RV64 Maxion cores of the ET-SoC-1 PCIe card,
+started on hart 0 in machine mode by the Service Processor firmware boot stub
+(e.g. `et-maxion boot` on the card host), with the console on PU UART1:
+
+```
+export TARGET=etsoc1 && make nonsecure_os_go && make trusted_applet_go && make trusted_os
+```
+
+The Security Monitor is linked at 0x80_1801_0000 (lowest load address
+0x80_1800_f000, ELF headers included, see `mem/layout_etsoc1.go` for the
+memory layout) and must be started at its ELF entry point on hart 0 only, for
+instance with the lab tools, which flatten the ELF image for `et-maxion boot`:
+
+```
+nixy boot -target et -set harts=1 -set keep=true bin/trusted_os_etsoc1.elf
+```
+
+The `gotee` console command runs the example as on `sifive_u`, with the
+applet and main OS in S-mode under PMP isolation.
+
+The ET-SoC-1 support (`board/aifoundry/maxion` and `soc/aifoundry/etsoc1`
+packages) comes from the [AI Foundry TamaGo fork](https://github.com/aifoundry-org/tamago),
+which therefore replaces TamaGo for all targets, together with a GoTEE fork
+whose RISC-V monitor does not import the FU540 SoC package (see `go.mod`).
+The Security Monitor reinstalls the Maxion firmware trap layer after each
+execution context switch and sets the execution context PMP grants after the
+locked null pointer guard (see `trusted_os_etsoc1/internal`).
+
+> [!WARNING]
+> The `etsoc1` random number generator is a DRBG seeded from the machine
+> timer, which is not a secure seed.
 
 Applications using GoTEE
 ========================

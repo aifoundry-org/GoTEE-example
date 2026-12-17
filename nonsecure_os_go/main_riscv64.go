@@ -11,8 +11,6 @@ import (
 	"runtime"
 	_ "unsafe"
 
-	"github.com/usbarmory/tamago/soc/sifive/fu540"
-
 	"github.com/usbarmory/GoTEE-example/mem"
 )
 
@@ -21,11 +19,6 @@ var ramStart uint64 = mem.NonSecureStart
 
 //go:linkname ramSize runtime/goos.RamSize
 var ramSize uint64 = mem.NonSecureSize
-
-//go:linkname hwinit runtime/goos.Hwinit1
-func hwinit() {
-	fu540.RV64.InitSupervisor()
-}
 
 //go:linkname printk runtime/goos.Printk
 func printk(c byte) {

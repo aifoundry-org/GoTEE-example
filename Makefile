@@ -9,6 +9,7 @@ BUILD_USER ?= $(shell whoami)
 BUILD_HOST ?= $(shell hostname)
 BUILD_DATE ?= $(shell /bin/date -u "+%Y-%m-%d %H:%M:%S")
 BUILD_TAGS = linkramsize,linkramstart,semihosting
+APPLET_TAGS = linkcpuinit,linkhwinit0
 BUILD = ${BUILD_USER}@${BUILD_HOST} on ${BUILD_DATE}
 REV = $(shell git rev-parse --short HEAD 2> /dev/null)
 
@@ -42,6 +43,33 @@ OS_START = 0x80010000
 RUST_COMPILER = "riscv64-linux-gnu-gcc"
 RUST_LINKER = "riscv64-linux-gnu-ld"
 RUST_TARGET = "riscv64gc-unknown-none-elf"
+
+endif
+
+ifeq ($(TARGET),etsoc1)
+
+ifeq ($(MAKECMDGOALS),trusted_applet_go)
+ENTRY_POINT := _rt0_tamago_start
+else ifeq ($(MAKECMDGOALS),nonsecure_os_go)
+ENTRY_POINT := _rt0_tamago_start
+else
+ENTRY_POINT := _rt0_riscv64_tamago
+endif
+
+GOENV := GO_EXTLINK_ENABLED=0 CGO_ENABLED=0 GOOS=tamago GOOSPKG=github.com/usbarmory/tamago GOARCH=riscv64
+
+# no semihosting on silicon, the applet requires the target memory layout and
+# obtains the time from the Security Monitor
+BUILD_TAGS := linkramsize,linkramstart
+APPLET_TAGS := ${TARGET},syscall_nanotime,${APPLET_TAGS}
+
+ARCH = "riscv64"
+TEXT_START = 0x8018010000
+APPLET_START = 0x801d010000
+OS_START = 0x8008010000
+
+# Security Monitor CPU initialization (see tamago soc/aifoundry/etsoc1/maxion)
+trusted_os: BUILD_TAGS := ${BUILD_TAGS},linkcpuinit
 
 endif
 
@@ -107,7 +135,7 @@ trusted_applet_go: APP=trusted_applet
 trusted_applet_go: DIR=$(CURDIR)/trusted_applet_go
 trusted_applet_go: TEXT_START=$(APPLET_START)
 trusted_applet_go: check_tamago
-	cd $(DIR) && $(GOENV) $(TAMAGO) build $(GOFLAGS) -tags linkcpuinit,linkhwinit0 -o $(CURDIR)/bin/$(APP).elf
+	cd $(DIR) && $(GOENV) $(TAMAGO) build $(GOFLAGS) -tags $(APPLET_TAGS) -o $(CURDIR)/bin/$(APP).elf
 	mkdir -p $(CURDIR)/trusted_os_$(TARGET)/assets
 	cp $(CURDIR)/bin/trusted_applet.elf $(CURDIR)/trusted_os_$(TARGET)/assets
 

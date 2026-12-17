@@ -13,7 +13,7 @@ import (
 
 // TestAccess attempts to read one 32-bit word from Secure World memory.
 func TestAccess(tag string) {
-	addr := SecureStart + uint32(0x10000)
+	addr := SecureStart + uintptr(0x10000)
 	mem := (*uint32)(unsafe.Pointer(uintptr(addr)))
 
 	log.Printf("%s is about to read secure memory at %#x", tag, addr)

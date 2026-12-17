@@ -4,6 +4,12 @@ go 1.27.4
 
 tool github.com/usbarmory/tamago/cmd/tamago
 
+// ET-SoC-1 support: SoC agnostic GoTEE RISC-V monitor, AI Foundry TamaGo fork
+replace (
+	github.com/usbarmory/GoTEE => github.com/aifoundry-org/GoTEE v0.0.0-20261217181951-f249f7017b60
+	github.com/usbarmory/tamago => github.com/aifoundry-org/tamago v1.27.5-0.20261217182059-8090f314e39c
+)
+
 require (
 	github.com/usbarmory/GoTEE v0.0.0-20261120211824-77d9114f2ece
 	github.com/usbarmory/armory-boot v0.0.0-20261009095837-4187a21059a3
